@@ -24,6 +24,7 @@ const schema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().default(""),
   GOOGLE_REDIRECT_URI: z.string().default("http://localhost:8000/api/auth/callback/google"),
   BOOTSTRAP_ADMIN_EMAILS: z.string().default(""),
+  ORIGIN_VERIFY_SECRET: z.string().default(""),
 
   S3_ENDPOINT_URL: z.string().default(""),
   S3_BUCKET: z.string().min(1),
@@ -51,6 +52,7 @@ export interface Config {
   googleClientSecret: string;
   googleRedirectUri: string;
   bootstrapAdminEmails: Set<string>;
+  originVerifySecret: string;
   s3EndpointUrl: string;
   s3Bucket: string;
   s3Region: string;
@@ -90,6 +92,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     googleClientSecret: e.GOOGLE_CLIENT_SECRET,
     googleRedirectUri: e.GOOGLE_REDIRECT_URI,
     bootstrapAdminEmails: new Set(split(e.BOOTSTRAP_ADMIN_EMAILS).map((email) => email.toLowerCase())),
+    originVerifySecret: e.ORIGIN_VERIFY_SECRET,
     s3EndpointUrl: e.S3_ENDPOINT_URL,
     s3Bucket: e.S3_BUCKET,
     s3Region: e.S3_REGION,

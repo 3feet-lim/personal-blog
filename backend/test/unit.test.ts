@@ -1,3 +1,4 @@
+import { createApp } from "../src/app.ts";
 import { describe, expect, it } from "vitest";
 import { estimateReadTime, slugify } from "../src/routes/admin.ts";
 import { siteSettingsUpdateIn, userCreateIn } from "../src/schemas.ts";
@@ -40,5 +41,25 @@ describe("Session", () => {
     session.set("user_email", "a@b.com");
     expect(Session.parse(session.serialize()!).get("user_email")).toBe("a@b.com");
     expect(Session.parse("%%%").get("user_email")).toBeUndefined();
+  });
+});
+
+describe("origin verification", () => {
+  const deps = (originVerifySecret: string) =>
+    ({
+      config: { originVerifySecret, corsOrigins: [], sessionSecret: "s", sessionCookieName: "c" },
+      db: {},
+      storage: {},
+    }) as unknown as Parameters<typeof createApp>[0];
+
+  it("rejects requests without the secret except the health check", async () => {
+    const app = createApp(deps("shared"));
+    expect((await app.request("/health")).status).toBe(200);
+    expect((await app.request("/api/settings")).status).toBe(403);
+    expect((await app.request("/api/settings", { headers: { "X-Origin-Verify": "wrong" } })).status).toBe(403);
+  });
+
+  it("lets every request through when no secret is configured", async () => {
+    expect((await createApp(deps("")).request("/nope")).status).toBe(404);
   });
 });
