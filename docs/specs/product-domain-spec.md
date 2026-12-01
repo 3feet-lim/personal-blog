@@ -10,7 +10,7 @@
 시스템 구성은 다음을 전제로 합니다.
 
 - 프런트엔드: Next.js
-- 백엔드: Python 기반 API/서비스
+- 백엔드: Node.js(TypeScript) 기반 API/서비스
 - 로컬 환경: Docker Compose
 - 운영 환경: Kubernetes 배포가 존재하지만, 인프라 배포 세부사항은 이 문서 범위에서 제외
 - 데이터베이스:

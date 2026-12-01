@@ -18,30 +18,45 @@ concurrency:
 
 jobs:
   backend:
-    # Same architecture as the Fargate tasks and the deploy workflow.
     runs-on: ubuntu-24.04-arm
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@v7
 
-      - name: Build image
-        run: docker build -t api:ci backend
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
 
-      - name: Check app imports and migration history
-        # Dummy settings only; nothing connects to a database or S3.
-        run: |
-          docker run --rm --network none \
-            -e DATABASE_URL=postgresql+psycopg2://ci:ci@localhost:5432/ci \
-            -e S3_BUCKET=ci \
-            api:ci sh -c '
-              set -e
-              python -c "import app.main"
-              heads=$(python -m alembic heads | wc -l)
-              if [ "$heads" -ne 1 ]; then
-                echo "Expected exactly one Alembic head, found $heads"
-                python -m alembic heads
-                exit 1
-              fi
-            '
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      - name: Test
+        env:
+          TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: npm test
+
+      # Same architecture as the Fargate tasks and the deploy workflow.
+      - name: Build image
+        run: docker build -t api:ci .
 
   frontend:
     runs-on: ubuntu-latest

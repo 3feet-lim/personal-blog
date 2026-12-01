@@ -7,7 +7,7 @@
 서비스 구성:
 
 - `web`: `3000` 포트, `npm run dev`로 실행하는 Next.js 애플리케이션
-- `api`: `8000` 포트에서 동작하는 FastAPI 애플리케이션
+- `api`: `8000` 포트에서 동작하는 Node.js(Hono) 애플리케이션
 - `db`: `postgres:16-alpine`, 포트 `5432`
 - `minio`: `9000`(API), `9001`(콘솔) 포트를 사용하는 로컬 객체 저장소
 
@@ -17,7 +17,7 @@
 
 - 애플리케이션 데이터베이스: PostgreSQL 16 전용 (SQLite 없음)
 - 객체 저장소: 로컬은 MinIO, 운영은 `S3_ENDPOINT_URL`을 비워 AWS S3 사용
-- 스키마는 Alembic으로만 생성/변경 (컨테이너 자동 생성 없음)
+- 스키마는 `backend/migrations/*.sql`을 `npm run migrate`로만 생성/변경 (컨테이너 자동 생성 없음)
 
 ## 환경 변수 계약
 
@@ -61,8 +61,8 @@
 
 1. `.env.example`을 `.env`로 복사하고 필요한 값을 채웁니다.
 2. `docker compose up -d --build`를 실행합니다.
-3. 최초 기동 후 마이그레이션을 명시적으로 적용합니다: `docker compose exec api python -m alembic upgrade head`
-4. 필요하면 샘플 데이터를 시드합니다: `docker compose exec api python -m app.scripts.seed`
+3. 최초 기동 후 마이그레이션을 명시적으로 적용합니다: `docker compose exec api npm run migrate`
+4. 필요하면 샘플 데이터를 시드합니다: `docker compose exec api npm run seed`
 5. 아래 주소로 접속합니다.
    - 프런트엔드: `http://localhost:3000`
    - 백엔드 API: `http://localhost:8000`

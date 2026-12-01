@@ -1,6 +1,6 @@
 # Frontend
 
-Next.js 정적 export 프런트엔드. `output: "export"`로 빌드하며 서버 컴포넌트의 SSR, Route Handler, Server Action을 사용하지 않습니다. 모든 동적 데이터는 브라우저에서 `NEXT_PUBLIC_API_URL`이 가리키는 FastAPI 백엔드를 직접 호출해 가져옵니다.
+Next.js 정적 export 프런트엔드. `output: "export"`로 빌드하며 서버 컴포넌트의 SSR, Route Handler, Server Action을 사용하지 않습니다. 모든 동적 데이터는 브라우저에서 `NEXT_PUBLIC_API_URL`이 가리키는 백엔드 API를 직접 호출해 가져옵니다.
 
 ## Routes
 
