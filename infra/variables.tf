@@ -29,3 +29,9 @@ variable "bootstrap_admin_emails" {
   description = "Comma-separated emails that become admins on their first Google login. Set in terraform.tfvars."
   type        = string
 }
+
+variable "api_origin_domain" {
+  description = "Host name of the Web Function endpoint (printed by `serverless deploy`). Empty keeps /api/* on the ALB."
+  type        = string
+  default     = ""
+}

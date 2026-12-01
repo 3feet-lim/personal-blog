@@ -1,6 +1,11 @@
 locals {
   github_repository   = "3feet-lim/personal-blog"
   ecs_api_service_arn = "arn:aws:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:service/${module.ecs_cluster.name}/${local.api_name}"
+
+  serverless_stack_name  = "${var.service_name}-api-dev"
+  web_function_arn       = "arn:${data.aws_partition.current.partition}:lambda:${local.web_function_region}:${local.account_id}:web-function/${local.web_function_name}"
+  web_function_log_group = "arn:${data.aws_partition.current.partition}:logs:${local.web_function_region}:${local.account_id}:log-group:/aws/lambda/web/${local.web_function_name}"
+  serverless_bucket_arn  = "arn:${data.aws_partition.current.partition}:s3:::serverless-framework-deployments-${local.web_function_region}-*"
 }
 
 # Deploy role for GitHub Actions. The account already has the GitHub OIDC
@@ -59,6 +64,92 @@ module "github_actions_role" {
     FrontendObjects = {
       actions   = ["s3:DeleteObject", "s3:PutObject"]
       resources = ["${module.frontend_bucket.s3_bucket_arn}/*"]
+    }
+    ServerlessStack = {
+      actions = [
+        "cloudformation:CreateChangeSet",
+        "cloudformation:CreateStack",
+        "cloudformation:DeleteChangeSet",
+        "cloudformation:DescribeChangeSet",
+        "cloudformation:DescribeStackEvents",
+        "cloudformation:DescribeStackResource",
+        "cloudformation:DescribeStackResources",
+        "cloudformation:DescribeStacks",
+        "cloudformation:ExecuteChangeSet",
+        "cloudformation:GetTemplate",
+        "cloudformation:ListStackResources",
+        "cloudformation:UpdateStack",
+      ]
+      resources = [
+        "arn:${data.aws_partition.current.partition}:cloudformation:${local.web_function_region}:${local.account_id}:stack/${local.serverless_stack_name}/*",
+        "arn:${data.aws_partition.current.partition}:cloudformation:${local.web_function_region}:${local.account_id}:changeSet/*/*",
+      ]
+    }
+    ServerlessValidateTemplate = {
+      actions   = ["cloudformation:ValidateTemplate"]
+      resources = ["*"]
+    }
+    ServerlessDeploymentBucket = {
+      actions   = ["s3:*"]
+      resources = [local.serverless_bucket_arn, "${local.serverless_bucket_arn}/*"]
+    }
+    WebFunction = {
+      actions = [
+        "lambda:CreateWebFunction",
+        "lambda:CreateWebFunctionEndpoint",
+        "lambda:CreateWebFunctionRevision",
+        "lambda:DeleteResourcePolicy",
+        "lambda:DeleteWebFunction",
+        "lambda:DeleteWebFunctionEndpoint",
+        "lambda:DeleteWebFunctionRevision",
+        "lambda:GetResourcePolicy",
+        "lambda:GetWebFunction",
+        "lambda:GetWebFunctionEndpoint",
+        "lambda:GetWebFunctionRevision",
+        "lambda:ListTags",
+        "lambda:ListWebFunctionEndpoints",
+        "lambda:ListWebFunctionRevisions",
+        "lambda:PutResourcePolicy",
+        "lambda:TagResource",
+        "lambda:UntagResource",
+        "lambda:UpdateWebFunctionEndpoint",
+      ]
+      resources = [local.web_function_arn, "${local.web_function_arn}/*"]
+    }
+    WebFunctionList = {
+      actions   = ["lambda:ListWebFunctions"]
+      resources = ["*"]
+    }
+    WebFunctionLogGroups = {
+      actions = [
+        "logs:CreateLogGroup",
+        "logs:DeleteLogGroup",
+        "logs:DescribeLogGroups",
+        "logs:PutRetentionPolicy",
+        "logs:TagResource",
+        "logs:UntagResource",
+      ]
+      resources = [local.web_function_log_group, "${local.web_function_log_group}:*", "${local.web_function_log_group}.local", "${local.web_function_log_group}.local:*"]
+    }
+    PassWebFunctionRole = {
+      actions   = ["iam:PassRole"]
+      resources = [aws_iam_role.web_function.arn]
+      condition = [{
+        test     = "StringEquals"
+        variable = "iam:PassedToService"
+        values   = ["lambda.amazonaws.com"]
+      }]
+    }
+    ServerlessInputs = {
+      actions = ["ssm:GetParameter"]
+      resources = [
+        "arn:${data.aws_partition.current.partition}:ssm:${var.aws_region}:${local.account_id}:parameter${local.ssm_prefix}/*",
+        "arn:${data.aws_partition.current.partition}:ssm:${local.web_function_region}:${local.account_id}:parameter/serverless-framework/*",
+      ]
+    }
+    IdentifyAccount = {
+      actions   = ["sts:GetCallerIdentity"]
+      resources = ["*"]
     }
     CloudFrontInvalidation = {
       actions   = ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"]

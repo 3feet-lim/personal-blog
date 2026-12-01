@@ -25,15 +25,15 @@ module "cloudfront" {
     }
 
     api = {
-      domain_name = module.alb.dns_name
+      domain_name = var.api_origin_domain != "" ? var.api_origin_domain : module.alb.dns_name
 
       custom_origin_config = {
         http_port              = 80
         https_port             = 443
-        origin_protocol_policy = "http-only"
+        origin_protocol_policy = var.api_origin_domain != "" ? "https-only" : "http-only"
       }
 
-      # The ALB forwards only requests that carry this secret.
+      # The API serves only requests that carry this secret.
       custom_header = {
         (local.origin_verify_header) = random_password.origin_verify.result
       }
