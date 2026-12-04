@@ -1,0 +1,85 @@
+name: CI
+
+# Validate every pull request into main before it can be merged. Nothing is
+# pushed or deployed here, so no AWS credentials are used.
+#
+# There is no path filter on purpose: if these jobs are required status checks
+# in branch protection, a skipped job would leave the PR waiting forever.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04-arm
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      - name: Check the Web Function bundle builds
+        run: npm run bundle:check
+
+      - name: Test
+        env:
+          TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: npm test
+
+      # Same architecture as the Fargate tasks and the deploy workflow.
+      - name: Build image
+        run: docker build -t api:ci .
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      # next build also type-checks the project.
+      - name: Build static site
+        env:
+          NEXT_PUBLIC_API_URL: https://ci.invalid
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: npm run build

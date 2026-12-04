@@ -25,7 +25,7 @@ services:
     build:
       context: ./backend
       # 호스트 VPN(utun)이 Docker 기본 bridge egress를 가로채므로
-      # 빌드 시에만 host 네트워크로 우회해 PyPI에 접근한다.
+      # 빌드 시에만 host 네트워크로 우회해 npm 레지스트리에 접근한다.
       network: host
     ports:
       - "8000:8000"
@@ -33,7 +33,7 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       SITE_NAME: ${NEXT_PUBLIC_APP_NAME:-BigJade's Notes}
-      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg2://personal_blog:personal_blog@db:5432/personal_blog}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://personal_blog:personal_blog@db:5432/personal_blog}
       DEFAULT_AUTH_PROVIDER: ${DEFAULT_AUTH_PROVIDER:-google}
       ENABLE_DEMO_AUTH: ${ENABLE_DEMO_AUTH:-false}
       SESSION_SECRET: ${SESSION_SECRET:-change-this-session-secret}

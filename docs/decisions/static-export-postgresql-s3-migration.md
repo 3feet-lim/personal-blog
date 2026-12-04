@@ -4,9 +4,9 @@
 
 ## 확정된 계약
 
-- 프런트: Next.js `output: "export"`. SSR, Route Handler, Server Action, `next/headers` 사용 금지. 모든 동적 데이터는 브라우저에서 `NEXT_PUBLIC_API_URL`로 FastAPI를 직접 호출.
-- 백엔드: FastAPI, 포트 8000 고정, stateless. `DATABASE_URL`, `CORS_ORIGINS` 환경변수 필수.
-- DB: PostgreSQL 16 전용. SQLite 미사용. 스키마 변경은 Alembic으로만 수행하며 `create_all()`을 사용하지 않음.
+- 프런트: Next.js `output: "export"`. SSR, Route Handler, Server Action, `next/headers` 사용 금지. 모든 동적 데이터는 브라우저에서 `NEXT_PUBLIC_API_URL`로 백엔드 API를 직접 호출.
+- 백엔드: Node.js(Hono), 포트 8000 고정, stateless. `DATABASE_URL`, `CORS_ORIGINS` 환경변수 필수.
+- DB: PostgreSQL 16 전용. SQLite 미사용. 스키마 변경은 `backend/migrations/*.sql` 마이그레이션으로만 수행.
 - 파일 저장: 로컬 MinIO / 운영 AWS S3. `S3_ENDPOINT_URL` 유무로 분기하며 업로드/다운로드 코드는 동일. DB에는 `object_key`만 저장(`storage_provider`, `bucket` 컬럼 없음). 운영 자격 증명은 ECS Task Role(IAM) 사용을 기본으로 하며 정적 키는 로컬 전용.
 - 로컬 실행: Docker Compose `web`(3000) → `api`(8000) → `db`(5432), `api` → `minio`(9000/9001). 4개 서비스.
 - 인증: 세션 쿠키 기반 API 인증이 기본. `X-Demo-User` / `/api/auth/dev-login`은 `ENABLE_DEMO_AUTH=true`일 때만 동작하며 운영 기본값은 `false`.
@@ -16,7 +16,7 @@
 ## 검증 방법
 
 - `docker compose config --services` → `db`, `minio`, `api`, `web`
-- `docker compose exec api python -m alembic upgrade head`
-- `docker compose exec api python -m app.scripts.seed` (선택)
+- `docker compose exec api npm run migrate`
+- `docker compose exec api npm run seed` (선택)
 - `GET http://localhost:8000/health` → `200`
 - `npm run build` → `frontend/out/`에 서버 런타임 없는 정적 파일만 생성

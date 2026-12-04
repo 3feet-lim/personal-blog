@@ -1,0 +1,61 @@
+org: 3feetlim
+app: personal-blog
+service: bigjade-blog-api
+configValidationMode: error
+
+# pg's CommonJS dynamic requires must remain executable in the bundle.
+build:
+  esbuild:
+    format: cjs
+
+stages:
+  default:
+    params:
+      # DSQL, S3 and SSM stay in Seoul until Web Functions launch there.
+      dataRegion: ap-northeast-2
+      ssmPrefix: /bigjade-blog/${sls:stage}
+
+provider:
+  name: aws
+  runtime: nodejs24.x
+  region: ${opt:region, "ap-northeast-1"}
+  stage: ${opt:stage, "dev"}
+  timeout: 29
+  logRetentionInDays: 30
+  iam:
+    # Terraform owns this permanent role.
+    role: ${ssm(${param:dataRegion}):${param:ssmPrefix}/lambda-role-arn}
+  environment:
+    SITE_NAME: BigJade's Notes
+    FRONTEND_URL: ${ssm(${param:dataRegion}):${param:ssmPrefix}/site-url}
+    CORS_ORIGINS: ${ssm(${param:dataRegion}):${param:ssmPrefix}/site-url}
+    DSQL_ENDPOINT: ${ssm(${param:dataRegion}):${param:ssmPrefix}/dsql-endpoint}
+    DSQL_REGION: ${param:dataRegion}
+    DSQL_USER: blog_app
+    DB_SCHEMA: blog
+    S3_BUCKET: ${ssm(${param:dataRegion}):${param:ssmPrefix}/albums-bucket}
+    S3_REGION: ${param:dataRegion}
+    SESSION_HTTPS_ONLY: "true"
+    ENABLE_DEMO_AUTH: "false"
+    DEFAULT_AUTH_PROVIDER: google
+    GOOGLE_CLIENT_ID: ${ssm(${param:dataRegion}):${param:ssmPrefix}/google-client-id}
+    GOOGLE_REDIRECT_URI: ${ssm(${param:dataRegion}):${param:ssmPrefix}/site-url}/api/auth/callback/google
+    BOOTSTRAP_ADMIN_EMAILS: ${ssm(${param:dataRegion}):${param:ssmPrefix}/bootstrap-admin-emails}
+    SSM_REGION: ${param:dataRegion}
+    SESSION_SECRET_PARAM: ${param:ssmPrefix}/session-secret
+    GOOGLE_CLIENT_SECRET_PARAM: ${param:ssmPrefix}/google-client-secret
+    ORIGIN_VERIFY_SECRET_PARAM: ${param:ssmPrefix}/origin-verify-secret
+  stackTags:
+    Service: bigjade-blog
+    Environment: ${sls:stage}
+    ManagedBy: serverless-framework
+  tags:
+    Service: bigjade-blog
+    Environment: ${sls:stage}
+    ManagedBy: serverless-framework
+
+webApps:
+  api:
+    name: bigjade-blog-${sls:stage}-api
+    description: BigJade blog API
+    entry: src/server.ts
