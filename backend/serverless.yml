@@ -8,6 +8,8 @@ configValidationMode: error
 build:
   esbuild:
     format: esm
+    # The Web Function runtime does not ship the AWS SDK, so bundle it too.
+    exclude: []
     banner:
       js: import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);
 
