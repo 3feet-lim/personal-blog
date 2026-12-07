@@ -3,10 +3,13 @@ app: personal-blog
 service: bigjade-blog-api
 configValidationMode: error
 
-# pg's CommonJS dynamic requires must remain executable in the bundle.
+# package.json is "type": "module", so the bundle is ESM. pg's CommonJS
+# dynamic requires need a require() in scope.
 build:
   esbuild:
-    format: cjs
+    format: esm
+    banner:
+      js: import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);
 
 stages:
   default:
