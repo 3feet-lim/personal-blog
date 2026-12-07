@@ -18,8 +18,13 @@ module "github_actions_role" {
   use_name_prefix = false
 
   enable_github_oidc = true
-  # Only pushes to main in this repository can assume the role.
-  oidc_subjects = ["repo:${local.github_repository}:ref:refs/heads/main"]
+  # Only pushes to main, and jobs that run in the release-dev environment, can
+  # assume the role. A job with `environment:` gets an environment subject
+  # instead of the branch one.
+  oidc_subjects = [
+    "repo:${local.github_repository}:ref:refs/heads/main",
+    "repo:${local.github_repository}:environment:release-dev",
+  ]
 
   create_inline_policy = true
   inline_policy_permissions = {
