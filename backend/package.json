@@ -12,7 +12,7 @@
     "test": "vitest run",
     "migrate": "node --experimental-strip-types src/scripts/migrate.ts",
     "seed": "node --experimental-strip-types src/scripts/seed.ts",
-    "bundle:check": "esbuild src/server.ts --bundle --platform=node --target=node24 --format=cjs --outfile=/dev/null --log-level=warning",
+    "bundle:check": "esbuild src/server.ts --bundle --platform=node --target=node24 --format=esm --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --outfile=/dev/null --log-level=warning",
     "deploy": "serverless deploy"
   },
   "dependencies": {
