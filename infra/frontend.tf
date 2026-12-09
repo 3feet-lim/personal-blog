@@ -25,12 +25,12 @@ module "cloudfront" {
     }
 
     api = {
-      domain_name = var.api_origin_domain != "" ? var.api_origin_domain : module.alb.dns_name
+      domain_name = var.api_origin_domain
 
       custom_origin_config = {
         http_port              = 80
         https_port             = 443
-        origin_protocol_policy = var.api_origin_domain != "" ? "https-only" : "http-only"
+        origin_protocol_policy = "https-only"
       }
 
       # The API serves only requests that carry this secret.
@@ -48,7 +48,7 @@ module "cloudfront" {
     cached_methods         = ["GET", "HEAD"]
 
     # API responses are per-user, so never cache them and pass cookies,
-    # query strings and headers through to the ALB.
+    # query strings and headers through to the API.
     cache_policy_name          = "Managed-CachingDisabled"
     origin_request_policy_name = "Managed-AllViewerExceptHostHeader"
   }]

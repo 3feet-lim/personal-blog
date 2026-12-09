@@ -31,7 +31,6 @@ variable "bootstrap_admin_emails" {
 }
 
 variable "api_origin_domain" {
-  description = "Host name of the Web Function endpoint (printed by `serverless deploy`). Empty keeps /api/* on the ALB."
+  description = "Host name of the Web Function endpoint (printed by `serverless deploy`)."
   type        = string
-  default     = ""
 }

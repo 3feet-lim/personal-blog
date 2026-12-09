@@ -1,6 +1,13 @@
 data "aws_partition" "current" {}
 
 locals {
+  site_url             = "https://${module.cloudfront.cloudfront_distribution_domain_name}"
+  origin_verify_header = "X-Origin-Verify"
+
+  # Created by hand with `aws ssm put-parameter` so the value never passes
+  # through Terraform code or state.
+  google_client_secret_arn = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/${var.service_name}/dev/google-client-secret"
+
   web_function_region = "ap-northeast-1"
   web_function_name   = "${var.service_name}-dev-api"
   web_function_role   = "${var.service_name}-api-lambda"
@@ -22,6 +29,28 @@ resource "aws_ssm_parameter" "web_function_contract" {
   name  = "${local.ssm_prefix}/${each.key}"
   type  = "String"
   value = each.value
+}
+
+# Shared secret that CloudFront sends to the API. Requests without it are
+# rejected, so the endpoint cannot be used through another CloudFront.
+resource "random_password" "origin_verify" {
+  length  = 32
+  special = false
+}
+
+resource "random_password" "session_secret" {
+  length  = 64
+  special = false
+}
+
+module "session_secret" {
+  source  = "terraform-aws-modules/ssm-parameter/aws"
+  version = "2.1.2"
+
+  name        = "/${var.service_name}/dev/session-secret"
+  description = "Signing key for API session cookies"
+  secure_type = true
+  value       = random_password.session_secret.result
 }
 
 module "origin_verify_secret" {
