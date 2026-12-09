@@ -37,7 +37,7 @@ Migrations are applied explicitly; the API process never creates or alters schem
 
 ## Deployment
 
-`serverless.yml` deploys the API as a Lambda Web Function in `ap-northeast-1` (`npx serverless deploy --stage dev --region ap-northeast-1`; needs `SERVERLESS_ACCESS_KEY`). CloudFront serves `/api/*` from its endpoint and adds the `X-Origin-Verify` secret, which the app checks. Runtime values come from SSM in `ap-northeast-2`; the secrets (`SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `ORIGIN_VERIFY_SECRET`) are read from SSM at startup through the matching `*_PARAM` variables.
+`npm run build` bundles `src/server.ts` with esbuild into `build/api.zip`, and `serverless.yml` deploys that zip as the API as a Lambda Web Function in `ap-northeast-1` (`npx serverless deploy --stage dev --region ap-northeast-1`; needs `SERVERLESS_ACCESS_KEY`). CloudFront serves `/api/*` from its endpoint and adds the `X-Origin-Verify` secret, which the app checks. Runtime values come from SSM in `ap-northeast-2`; the secrets (`SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `ORIGIN_VERIFY_SECRET`) are read from SSM at startup through the matching `*_PARAM` variables.
 
 ## Health check
 
