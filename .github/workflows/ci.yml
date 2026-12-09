@@ -49,8 +49,8 @@ jobs:
 
       - run: npm run typecheck
 
-      - name: Check the Web Function bundle builds
-        run: npm run bundle:check
+      - name: Build the Web Function package
+        run: npm run build
 
       - name: Test
         env:

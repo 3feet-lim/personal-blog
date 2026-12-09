@@ -3,16 +3,6 @@ app: personal-blog
 service: bigjade-blog-api
 configValidationMode: error
 
-# package.json is "type": "module", so the bundle is ESM. pg's CommonJS
-# dynamic requires need a require() in scope.
-build:
-  esbuild:
-    format: esm
-    # The Web Function runtime does not ship the AWS SDK, so bundle it too.
-    exclude: []
-    banner:
-      js: import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);
-
 stages:
   default:
     params:
@@ -63,4 +53,7 @@ webApps:
   api:
     name: bigjade-blog-${sls:stage}-api
     description: BigJade blog API
-    entry: src/server.ts
+    entry: index.mjs
+    build: false
+    package:
+      artifact: build/api.zip
