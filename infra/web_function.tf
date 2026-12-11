@@ -1,7 +1,7 @@
 data "aws_partition" "current" {}
 
 locals {
-  site_url             = "https://${module.cloudfront.cloudfront_distribution_domain_name}"
+  site_url             = "https://${var.site_domain}"
   origin_verify_header = "X-Origin-Verify"
 
   # Created by hand with `aws ssm put-parameter` so the value never passes

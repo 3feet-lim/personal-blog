@@ -17,6 +17,7 @@ module "cloudfront" {
   comment             = "${var.service_name} frontend"
   default_root_object = "index.html"
   price_class         = "PriceClass_200"
+  aliases             = [var.site_domain]
 
   origin = {
     frontend = {
@@ -89,8 +90,9 @@ module "cloudfront" {
   }
 
   viewer_certificate = {
-    cloudfront_default_certificate = true
-    minimum_protocol_version       = "TLSv1"
+    acm_certificate_arn      = aws_acm_certificate_validation.site.certificate_arn
+    ssl_support_method       = "sni-only"
+    minimum_protocol_version = "TLSv1.2_2021"
   }
 }
 
