@@ -1,6 +1,5 @@
 locals {
-  github_repository   = "3feet-lim/personal-blog"
-  ecs_api_service_arn = "arn:aws:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:service/${module.ecs_cluster.name}/${local.api_name}"
+  github_repository = "3feet-lim/personal-blog"
 
   serverless_stack_name  = "${var.service_name}-api-dev"
   web_function_arn       = "arn:${data.aws_partition.current.partition}:lambda:${local.web_function_region}:${local.account_id}:web-function/${local.web_function_name}"
@@ -28,40 +27,6 @@ module "github_actions_role" {
 
   create_inline_policy = true
   inline_policy_permissions = {
-    EcrLogin = {
-      actions   = ["ecr:GetAuthorizationToken"]
-      resources = ["*"]
-    }
-    EcrPush = {
-      actions = [
-        "ecr:BatchCheckLayerAvailability",
-        "ecr:BatchGetImage",
-        "ecr:CompleteLayerUpload",
-        "ecr:GetDownloadUrlForLayer",
-        "ecr:InitiateLayerUpload",
-        "ecr:PutImage",
-        "ecr:UploadLayerPart",
-      ]
-      resources = [module.ecr_api.repository_arn]
-    }
-    EcsTaskDefinition = {
-      # These actions do not support resource-level permissions.
-      actions   = ["ecs:DescribeTaskDefinition", "ecs:RegisterTaskDefinition"]
-      resources = ["*"]
-    }
-    EcsService = {
-      actions   = ["ecs:DescribeServices", "ecs:UpdateService"]
-      resources = [local.ecs_api_service_arn]
-    }
-    PassTaskRoles = {
-      actions   = ["iam:PassRole"]
-      resources = [module.ecs_api.task_exec_iam_role_arn, module.ecs_api.tasks_iam_role_arn]
-      condition = [{
-        test     = "StringEquals"
-        variable = "iam:PassedToService"
-        values   = ["ecs-tasks.amazonaws.com"]
-      }]
-    }
     FrontendList = {
       actions   = ["s3:ListBucket"]
       resources = [module.frontend_bucket.s3_bucket_arn]

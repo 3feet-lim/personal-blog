@@ -31,7 +31,18 @@ variable "bootstrap_admin_emails" {
 }
 
 variable "api_origin_domain" {
-  description = "Host name of the Web Function endpoint (printed by `serverless deploy`). Empty keeps /api/* on the ALB."
+  description = "Host name of the Web Function endpoint (printed by `serverless deploy`)."
   type        = string
-  default     = ""
+}
+
+variable "hosted_zone_name" {
+  description = "Public Route 53 hosted zone that owns site_domain."
+  type        = string
+  default     = "stellan.in"
+}
+
+variable "site_domain" {
+  description = "Custom domain the CloudFront distribution serves."
+  type        = string
+  default     = "blog.stellan.in"
 }

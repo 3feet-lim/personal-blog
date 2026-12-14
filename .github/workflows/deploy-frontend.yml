@@ -20,7 +20,7 @@ env:
   AWS_ROLE_ARN: arn:aws:iam::637423211487:role/bigjade-blog-github-actions
   FRONTEND_BUCKET: bigjade-blog-frontend
   CLOUDFRONT_DISTRIBUTION_ID: E24X3VDJ20EYXV
-  SITE_URL: https://d1ttetuosrazth.cloudfront.net
+  SITE_URL: https://blog.stellan.in
 
 jobs:
   deploy:

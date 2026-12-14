@@ -17,6 +17,7 @@ module "cloudfront" {
   comment             = "${var.service_name} frontend"
   default_root_object = "index.html"
   price_class         = "PriceClass_200"
+  aliases             = [var.site_domain]
 
   origin = {
     frontend = {
@@ -25,12 +26,12 @@ module "cloudfront" {
     }
 
     api = {
-      domain_name = var.api_origin_domain != "" ? var.api_origin_domain : module.alb.dns_name
+      domain_name = var.api_origin_domain
 
       custom_origin_config = {
         http_port              = 80
         https_port             = 443
-        origin_protocol_policy = var.api_origin_domain != "" ? "https-only" : "http-only"
+        origin_protocol_policy = "https-only"
       }
 
       # The API serves only requests that carry this secret.
@@ -48,7 +49,7 @@ module "cloudfront" {
     cached_methods         = ["GET", "HEAD"]
 
     # API responses are per-user, so never cache them and pass cookies,
-    # query strings and headers through to the ALB.
+    # query strings and headers through to the API.
     cache_policy_name          = "Managed-CachingDisabled"
     origin_request_policy_name = "Managed-AllViewerExceptHostHeader"
   }]
@@ -89,8 +90,9 @@ module "cloudfront" {
   }
 
   viewer_certificate = {
-    cloudfront_default_certificate = true
-    minimum_protocol_version       = "TLSv1"
+    acm_certificate_arn      = aws_acm_certificate_validation.site.certificate_arn
+    ssl_support_method       = "sni-only"
+    minimum_protocol_version = "TLSv1.2_2021"
   }
 }
 
