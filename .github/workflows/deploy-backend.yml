@@ -6,6 +6,8 @@ on:
     paths:
       - "backend/**"
       - ".github/workflows/deploy-backend.yml"
+  # Runtime values come from SSM at deploy time, so infra-only changes need a manual run.
+  workflow_dispatch:
 
 permissions:
   id-token: write
