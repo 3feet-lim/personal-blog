@@ -6,6 +6,9 @@ on:
     paths:
       - "backend/**"
       - ".github/workflows/deploy-backend.yml"
+      # Serverless reads its runtime values from SSM at deploy time, so
+      # Terraform changes redeploy the API too.
+      - "infra/**"
 
 permissions:
   id-token: write
