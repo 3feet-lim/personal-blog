@@ -14,13 +14,14 @@ export interface PostRow {
   read_time: number;
   author_id: number | null;
   published_at: Date | null;
+  board: string | null;
   series_slug: string | null;
   series_title: string | null;
 }
 
 export const POST_SELECT = `
   SELECT p.id, p.slug, p.title, p.summary, p.content, p.status, p.tags, p.read_time,
-         p.author_id, p.published_at, s.slug AS series_slug, s.title AS series_title
+         p.board, p.author_id, p.published_at, s.slug AS series_slug, s.title AS series_title
     FROM blog_posts p LEFT JOIN series s ON s.id = p.series_id`;
 
 export function serializePost(item: PostRow) {
@@ -32,6 +33,7 @@ export function serializePost(item: PostRow) {
     published_at: item.published_at?.toISOString() ?? null,
     tags: item.tags ?? [],
     read_time: item.read_time,
+    board: item.board,
     series: item.series_slug ? { slug: item.series_slug, title: item.series_title } : null,
   };
 }
@@ -50,15 +52,21 @@ const clampInt = (raw: string | undefined, fallback: number, min: number, max: n
 
 export function blogRoutes({ config, db }: Deps) {
   return new Hono<AppEnv>()
+    .get("/api/blog/boards", async (c) => {
+      const { rows } = await db.query("SELECT name AS key, COALESCE(title, name) AS name, parent_key AS parent FROM boards ORDER BY COALESCE(title, name), name");
+      return c.json({ items: rows });
+    })
     .get("/api/blog/posts", async (c) => {
       const limit = clampInt(c.req.query("limit"), 20, 1, 100);
       const offset = clampInt(c.req.query("offset"), 0, 0, Number.MAX_SAFE_INTEGER);
-      const total = await db.query<{ total: number }>(
-        "SELECT count(*) AS total FROM blog_posts WHERE status = 'published'",
-      );
+      const board = c.req.query("board");
+      const filter = board === undefined ? "" : board === "" ? " AND p.board IS NULL" : " AND p.board = $1";
+      const params = board ? [board] : [];
+      const where = `WHERE p.status = 'published'${filter}`;
+      const total = await db.query<{ total: number }>(`SELECT count(*) AS total FROM blog_posts p ${where}`, params);
       const { rows } = await db.query<PostRow>(
-        `${POST_SELECT} WHERE p.status = 'published' ORDER BY p.id DESC LIMIT $1 OFFSET $2`,
-        [limit, offset],
+        `${POST_SELECT} ${where} ORDER BY p.id DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        [...params, limit, offset],
       );
       return c.json({ items: rows.map(serializePost), total: total.rows[0].total, limit, offset });
     })

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { currentUser, requireAdmin, requireWriter, USER_COLUMNS } from "../auth.ts";
@@ -6,6 +6,7 @@ import type { Queryable } from "../db.ts";
 import { ApiError } from "../errors.ts";
 import {
   albumCreateIn,
+  boardCreateIn,
   blogPostCreateIn,
   blogPostEditIn,
   blogPostStatusIn,
@@ -45,6 +46,10 @@ export function adminRoutes(deps: Deps) {
   const { db, storage } = deps;
   const user = (c: Context<AppEnv>) => currentUser(c, deps);
 
+  async function checkBoard(tx: Queryable, board?: string | null) {
+    if (board && !(await tx.query("SELECT 1 FROM boards WHERE name = $1", [board])).rows.length) throw notFound("Board");
+  }
+
   async function findSeriesId(tx: Queryable, slug: string): Promise<number> {
     const { rows } = await tx.query<{ id: number }>("SELECT id FROM series WHERE slug = $1", [slug]);
     if (!rows[0]) throw notFound("Series");
@@ -67,6 +72,16 @@ export function adminRoutes(deps: Deps) {
   };
 
   return new Hono<AppEnv>()
+    .post("/api/admin/boards", async (c) => {
+      requireAdmin(await user(c));
+      const { name, parent = null } = await parseBody(c, boardCreateIn);
+      if (!parent && ["전체 글", "미분류"].includes(name)) throw new ApiError(422, "기본 게시판 이름입니다.");
+      await checkBoard(db, parent);
+      const key = parent ? createHash("sha256").update(JSON.stringify([parent, name])).digest("hex") : name;
+      const result = await db.query("INSERT INTO boards (name, title, parent_key) VALUES ($1, $2, $3) ON CONFLICT (name) DO NOTHING RETURNING name", [key, name, parent]);
+      if (!result.rows.length) throw new ApiError(409, "이미 있는 게시판입니다.");
+      return c.json({ key, name, parent }, 201);
+    })
     .get("/api/admin/users", async (c) => {
       requireAdmin(await user(c));
       const { rows } = await db.query(`SELECT ${USER_COLUMNS} FROM users ORDER BY id ASC`);
@@ -130,11 +145,12 @@ export function adminRoutes(deps: Deps) {
           const taken = await tx.query("SELECT 1 FROM blog_posts WHERE slug = $1", [explicitSlug]);
           if (taken.rows.length > 0) throw new ApiError(409, "Slug already exists.");
         }
+        await checkBoard(tx, payload.board);
         const seriesId = payload.series_slug ? await findSeriesId(tx, payload.series_slug) : null;
 
         const inserted = await tx.query<{ id: number }>(
-          `INSERT INTO blog_posts (slug, title, summary, content, status, tags, read_time, series_id, author_id, published_at)
-           VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10) RETURNING id`,
+          `INSERT INTO blog_posts (slug, title, summary, content, status, tags, read_time, series_id, author_id, published_at, board)
+           VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, $11) RETURNING id`,
           [
             explicitSlug ?? `__pending-${randomUUID()}`,
             payload.title,
@@ -146,6 +162,7 @@ export function adminRoutes(deps: Deps) {
             seriesId,
             writer.id,
             publishedAtFor(payload.status, null),
+            payload.board ?? null,
           ],
         );
         const id = inserted.rows[0].id;
@@ -187,6 +204,10 @@ export function adminRoutes(deps: Deps) {
         sets.push(`${column} = $${params.length}${cast}`);
       };
 
+      if (payload.board !== undefined) {
+        await checkBoard(db, payload.board);
+        assign("board", payload.board);
+      }
       if ("series_slug" in payload) {
         assign("series_id", payload.series_slug ? await findSeriesId(db, payload.series_slug) : null);
       }

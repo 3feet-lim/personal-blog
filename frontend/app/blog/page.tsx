@@ -6,6 +6,7 @@ import Link from "next/link";
 import { getAdminBlogPosts, getBlogPosts, type BlogPost } from "../../lib/api";
 import { formatRelativeTime } from "../../lib/format-date";
 import { canWrite, useSession } from "../../lib/auth";
+import { useBoard } from "../../components/board-shell";
 import { PostActionsMenu } from "../../components/post-actions-menu";
 
 function formatDate(value: string | null) {
@@ -17,6 +18,11 @@ function formatDate(value: string | null) {
 }
 
 export default function BlogListPage() {
+  const { board } = useBoard();
+  return <BlogList key={JSON.stringify(board)} board={board} />;
+}
+
+function BlogList({ board }: { board: string | null }) {
   const { user, demoEmail, loading: sessionLoading } = useSession();
   const [items, setItems] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,13 +36,13 @@ export default function BlogListPage() {
     // Writers get the management list (their own drafts + editable flags);
     // everyone else gets the public published-only list.
     const fetcher = writer
-      ? getAdminBlogPosts(demoEmail).then((data) => data.items)
-      : getBlogPosts(100, 0).then((data) => data.items);
+      ? getAdminBlogPosts(demoEmail).then(({ items }) => board === null ? items : items.filter(post => (post.board ?? "") === board))
+      : getBlogPosts(100, 0, board).then((data) => data.items);
     fetcher
       .then(setItems)
       .catch(() => setItems([]))
       .finally(() => setLoading(false));
-  }, [writer, demoEmail]);
+  }, [writer, demoEmail, board]);
 
   useEffect(() => {
     if (!sessionLoading) {

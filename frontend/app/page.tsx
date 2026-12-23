@@ -1,166 +1,35 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-
-import { getBlogPosts, getSeriesList, getTagsList, type BlogPost, type Series, type Tag } from "../lib/api";
-import { formatRelativeTime } from "../lib/format-date";
-
-const PAGE_SIZE = 6;
-
-function formatDate(value: string | null) {
-  if (!value) {
-    return "";
-  }
-  const date = new Date(value);
-  return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, "0")}.${String(date.getDate()).padStart(2, "0")}`;
-}
+import { useEffect, useState } from "react";
+import { useBoard } from "../components/board-shell";
+import { getBlogPosts, type BlogPost } from "../lib/api";
 
 export default function HomePage() {
-  const [items, setItems] = useState<BlogPost[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [series, setSeries] = useState<Series[]>([]);
-  const [tags, setTags] = useState<Tag[]>([]);
+  const { boards, clearBoard } = useBoard();
+  const [posts, setPosts] = useState<BlogPost[] | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    getBlogPosts(PAGE_SIZE, 0)
-      .then((data) => {
-        setItems(data.items);
-        setTotal(data.total);
-      })
-      .catch(() => {
-        setItems([]);
-        setTotal(0);
-      })
-      .finally(() => setLoading(false));
-
-    getSeriesList()
-      .then((data) => setSeries(data.items))
-      .catch(() => setSeries([]));
-
-    getTagsList()
-      .then((data) => setTags(data.items))
-      .catch(() => setTags([]));
+    getBlogPosts(3).then(data => setPosts(data.items)).catch(() => setFailed(true));
   }, []);
 
-  async function loadMore() {
-    setLoadingMore(true);
-    try {
-      const data = await getBlogPosts(PAGE_SIZE, items.length);
-      setItems((prev) => [...prev, ...data.items]);
-      setTotal(data.total);
-    } catch {
-      // keep current items on failure
-    } finally {
-      setLoadingMore(false);
-    }
-  }
-
-  const [latest, ...rest] = items;
-  const hasMore = items.length < total;
-
-  return (
-    <div className="layout-grid">
-      <section>
-        {loading ? (
-          <p className="empty-state">불러오는 중...</p>
-        ) : items.length === 0 ? (
-          <p className="empty-state">표시할 게시물이 없습니다.</p>
-        ) : (
-          <>
-            <article className="latest-post">
-              <div className="latest-meta">
-                <span className="latest-badge">Latest</span>
-                <span className="latest-date">{formatDate(latest.published_at)}</span>
-              </div>
-              <Link href={`/blog/post?slug=${encodeURIComponent(latest.slug)}`}>
-                <h1 className="latest-title">{latest.title}</h1>
-              </Link>
-              <p className="latest-summary">{latest.summary}</p>
-              <div className="tag-row">
-                {latest.tags.map((tag) => (
-                  <span key={tag} className="tag">
-                    {tag}
-                  </span>
-                ))}
-                <span className="read-time">{formatRelativeTime(latest.published_at)}</span>
-              </div>
-            </article>
-
-            {rest.length > 0 ? (
-              <div className="list" style={{ marginTop: 40 }}>
-                {rest.map((post) => (
-                  <Link
-                    key={post.slug}
-                    className="post-list-item"
-                    href={`/blog/post?slug=${encodeURIComponent(post.slug)}`}
-                  >
-                    <span className="post-date">{formatDate(post.published_at)}</span>
-                    <h3>{post.title}</h3>
-                    <p>{post.summary}</p>
-                    <div className="tag-row">
-                      {post.tags.map((tag) => (
-                        <span key={tag} className="tag">
-                          {tag}
-                        </span>
-                      ))}
-                      <span className="read-time">{formatRelativeTime(post.published_at)}</span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            ) : null}
-
-            {hasMore ? (
-              <div className="more" style={{ marginTop: 24 }}>
-                <button type="button" className="button secondary" onClick={loadMore} disabled={loadingMore}>
-                  {loadingMore ? "불러오는 중..." : "Older posts →"}
-                </button>
-              </div>
-            ) : null}
-          </>
-        )}
-      </section>
-
-      <aside>
-        <div className="sidebar-block">
-          <h4>Series</h4>
-          <div className="list">
-            {series.map((item) => (
-              <div key={item.slug} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0" }}>
-                <span>{item.title}</span>
-                <b>{item.post_count}</b>
-              </div>
-            ))}
-            {series.length === 0 ? <p className="empty-state">시리즈가 없습니다.</p> : null}
-          </div>
-        </div>
-
-        <div className="sidebar-block">
-          <h4>Tags</h4>
-          <div className="tag-row">
-            {tags.map((item) => (
-              <Link key={item.tag} href={`/tags?tag=${encodeURIComponent(item.tag)}`} className="tag">
-                {item.tag}
-              </Link>
-            ))}
-            {tags.length === 0 ? <p className="empty-state">태그가 없습니다.</p> : null}
-          </div>
-        </div>
-
-        <div className="subscribe-box">
-          <h3>글이 올라오면 메일로</h3>
-          <p>한 달에 한두 통. 광고 없음.</p>
-          <form onSubmit={(event) => event.preventDefault()}>
-            <input type="email" placeholder="you@mail.com" aria-label="email" />
-            <button type="submit" className="button primary">
-              구독
-            </button>
-          </form>
-        </div>
-      </aside>
-    </div>
-  );
+  return <main className="home-feed">
+    <section className="home-intro" aria-labelledby="intro-title">
+      <div className="eyebrow">About</div>
+      <h1 id="intro-title">BigJade의 엔지니어링 노트</h1>
+      <p>개발하고 운영하면서 만난 문제와 해결 과정을 기록합니다. 가족과 함께한 일상은 별도의 앨범에 담습니다.</p>
+      <Link href="/about">블로그 소개 →</Link>
+    </section>
+    <section aria-labelledby="recent-title">
+      <h2 id="recent-title">최신 글</h2>
+      {failed ? <p>최신 글을 불러오지 못했습니다.</p> : posts === null ? <p>불러오는 중…</p> : posts.length === 0 ? <p>아직 공개된 글이 없습니다.</p> : <div className="list">
+        {posts.map(post => <Link className="post-list-item" key={post.slug} href={`/blog/post?slug=${encodeURIComponent(post.slug)}`}>
+          <span className="post-date">{post.published_at?.slice(0, 10)} · {boards.find(item => item.key === post.board)?.name ?? "미분류"}</span>
+          <h3>{post.title}</h3><p>{post.summary}</p>
+        </Link>)}
+      </div>}
+      <Link className="home-all" href="/blog" onClick={clearBoard}>전체 글 보기 →</Link>
+    </section>
+  </main>;
 }

@@ -6,6 +6,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { MarkdownContent } from "../../../components/markdown-content";
 import {
+  boardTree,
+  type Board,
+  getBoards,
   createAdminSeries,
   createBlogPost,
   getAdminBlogPost,
@@ -43,6 +46,8 @@ function WritePost() {
   const [tags, setTags] = useState("");
   const [content, setContent] = useState("# 제목\n\n본문을 입력하세요. 오른쪽에 실시간으로 렌더링됩니다.");
   const [status, setStatus] = useState("draft");
+  const [board, setBoard] = useState("");
+  const [boards, setBoards] = useState<Board[]>([]);
   const [seriesSlug, setSeriesSlug] = useState("");
 
   const [series, setSeries] = useState<Series[]>([]);
@@ -74,6 +79,7 @@ function WritePost() {
 
   useEffect(() => {
     if (!sessionLoading && writer) {
+      getBoards().then(data => setBoards(data.items)).catch(() => setError("게시판 목록을 불러오지 못했습니다."));
       loadSeries();
     }
   }, [sessionLoading, writer]);
@@ -91,6 +97,7 @@ function WritePost() {
         setContent(post.content);
         setTags(post.tags.join(", "));
         setStatus(post.status ?? (post.published_at ? "published" : "draft"));
+        setBoard(post.board ?? "");
         setSeriesSlug(post.series?.slug ?? "");
       })
       .catch((err) => setError(errorMessage(err, "글을 불러오지 못했습니다.")))
@@ -140,6 +147,7 @@ function WritePost() {
             content,
             status,
             tags: parsedTags,
+            board: board || null,
             series_slug: seriesSlug || null
           },
           demoEmail
@@ -154,6 +162,7 @@ function WritePost() {
             slug: slug.trim() || undefined,
             status,
             tags: parsedTags,
+            board: board || null,
             series_slug: seriesSlug || undefined
           },
           demoEmail
@@ -222,6 +231,12 @@ function WritePost() {
           onChange={(event) => setTags(event.target.value)}
         />
 
+        <label>게시판
+          <select aria-label="게시판" value={board} onChange={event => setBoard(event.target.value)}>
+            <option value="">미분류</option>
+            {boardTree(boards).map(item => <option key={item.key} value={item.key}>{item.path}</option>)}
+          </select>
+        </label>
         <div className="series-row">
           <select value={seriesSlug} onChange={(event) => setSeriesSlug(event.target.value)}>
             <option value="">시리즈 없음</option>
