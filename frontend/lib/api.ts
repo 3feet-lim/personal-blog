@@ -29,6 +29,7 @@ export type BlogPost = {
   published_at: string | null;
   tags: string[];
   read_time: number;
+  board?: string | null;
   series: BlogPostSeries | null;
   // Present only on admin-only responses (list/patch), absent on the public API.
   id?: number;
@@ -175,8 +176,36 @@ export async function devLogin(email: string) {
   return requestJson<{ ok: boolean; email: string }>("/api/auth/dev-login", "POST", { email });
 }
 
-export async function getBlogPosts(limit = 20, offset = 0) {
-  return request<BlogPostList>(`/api/blog/posts?limit=${limit}&offset=${offset}`);
+export type Board = { key: string; name: string; parent: string | null };
+
+export function boardTree(boards: Board[]) {
+  const children = new Map<string | null, Board[]>();
+  for (const board of boards) {
+    if (!children.has(board.parent)) children.set(board.parent, []);
+    children.get(board.parent)!.push(board);
+  }
+  const result: (Board & { path: string; depth: number })[] = [];
+  function visit(parent: string | null, prefix: string, depth: number) {
+    for (const board of children.get(parent) ?? []) {
+      const path = prefix ? `${prefix} › ${board.name}` : board.name;
+      result.push({ ...board, path, depth });
+      visit(board.key, path, depth + 1);
+    }
+  }
+  visit(null, "", 0);
+  return result;
+}
+
+export function getBoards() {
+  return request<{ items: Board[] }>("/api/blog/boards");
+}
+
+export function createBoard(name: string, parent: string | null, demoEmail?: string) {
+  return requestJson<Board>("/api/admin/boards", "POST", { name, parent }, demoEmail);
+}
+
+export async function getBlogPosts(limit = 20, offset = 0, board: string | null = null) {
+  return request<BlogPostList>(`/api/blog/posts?limit=${limit}&offset=${offset}${board === null ? "" : `&board=${encodeURIComponent(board)}`}`);
 }
 
 const MAX_LIST_LIMIT = 100;
@@ -259,6 +288,7 @@ export async function createBlogPost(
     slug?: string;
     status: string;
     tags?: string[];
+    board?: string | null;
     series_slug?: string;
   },
   demoEmail?: string
@@ -291,6 +321,7 @@ export async function updateBlogPost(
     content?: string;
     status?: string;
     tags?: string[];
+    board?: string | null;
     series_slug?: string | null;
   },
   demoEmail?: string

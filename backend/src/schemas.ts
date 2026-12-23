@@ -13,6 +13,9 @@ const httpUrl = z
 
 export const devLoginIn = z.object({ email: z.string() });
 
+const boardName = z.string().trim().min(1).max(64);
+export const boardCreateIn = z.object({ name: boardName, parent: boardName.nullish() });
+
 export const blogPostCreateIn = z.object({
   title: z.string(),
   summary: z.string(),
@@ -20,6 +23,7 @@ export const blogPostCreateIn = z.object({
   slug: z.string().nullish(),
   status: status.default("published"),
   tags: z.array(z.string()).default([]),
+  board: boardCreateIn.shape.name.nullish(),
   series_slug: z.string().nullish(),
 });
 
@@ -31,6 +35,7 @@ export const blogPostEditIn = z.object({
   content: z.string().optional(),
   status: status.optional(),
   tags: z.array(z.string()).optional(),
+  board: boardCreateIn.shape.name.nullish(),
   series_slug: z.string().nullish(),
 });
 

@@ -11,6 +11,7 @@ import { ModeToggleSlot } from "../components/mode-toggle-slot";
 import { SiteFooter } from "../components/site-footer";
 import { RssLink } from "../components/rss-link";
 import { PostCounter } from "../components/post-counter";
+import { BoardShell } from "../components/board-shell";
 import { SiteBrand } from "../components/site-brand";
 
 const pretendard = localFont({
@@ -61,7 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <ModeToggleSlot />
               <PostCounter />
             </div>
-            {children}
+            <BoardShell>{children}</BoardShell>
           </div>
           <SiteFooter />
         </SessionProvider>

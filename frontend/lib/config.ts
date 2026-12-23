@@ -10,7 +10,7 @@ export const mastodonUrl = process.env.NEXT_PUBLIC_MASTODON_URL ?? "https://mast
 
 export const apiUrl = process.env.NEXT_PUBLIC_API_URL as string;
 
-if (!apiUrl && typeof window !== "undefined") {
+if (apiUrl === undefined && typeof window !== "undefined") {
   // eslint-disable-next-line no-console
   console.error("NEXT_PUBLIC_API_URL is not set.");
 }
